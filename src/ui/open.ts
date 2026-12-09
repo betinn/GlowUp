@@ -68,6 +68,12 @@ const nameOf = (file: File) => file.name.replace(/\.[^.]+$/, '') || 'foto';
 export function openFiles(files: readonly File[], from: Point | null = null): void {
   if (ui.opening || !files.length) return;
   const photos = files.filter(isPhoto);
+  // The document photo tool takes one photo, the first one.
+  if (ui.screen === 'idphoto') {
+    if (photos[0]) ui.idPhotoFile = photos[0];
+    else toast('Não consegui abrir esse arquivo. Tenta um JPG, PNG ou WebP?');
+    return;
+  }
   if (ui.screen === 'post' || ui.post) {
     if (photos.length) void addToPost(photos);
     else toast('Não consegui abrir esse arquivo. Tenta um JPG, PNG ou WebP?');

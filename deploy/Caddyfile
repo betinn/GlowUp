@@ -10,8 +10,8 @@ example.com {
 		precompressed br gzip
 	}
 
-	# Single-page fallback.
-	try_files {path} /index.html
+	# Single-page fallback. /3x4 has a page of its own, 3x4.html, with its own title and preview.
+	try_files {path} {path}.html /index.html
 
 	header {
 		Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
@@ -27,6 +27,6 @@ example.com {
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 
 	# Entry points must be checked on every visit.
-	@entry path / /index.html /sw.js /manifest.webmanifest
+	@entry path / /index.html /3x4 /3x4.html /sw.js /manifest.webmanifest /robots.txt /sitemap.xml
 	header @entry Cache-Control "no-cache"
 }

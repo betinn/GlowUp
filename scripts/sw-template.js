@@ -24,7 +24,9 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('index.html')));
+    // Offline, each address opens on its own page: the document photo tool has one with its own title.
+    const page = /\/3x4\/?$/.test(new URL(request.url).pathname) ? '3x4.html' : 'index.html';
+    event.respondWith(fetch(request).catch(() => caches.match(page)));
     return;
   }
   event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));

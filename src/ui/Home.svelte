@@ -3,6 +3,7 @@
   import Icon from './Icon.svelte';
   import { reveal } from './motion';
   import { openFile, openPost, openProject, startPost } from './open';
+  import { goIdPhoto } from './route';
 
   /** A photo edited on its own, or a post of several. */
   interface Recent {
@@ -86,6 +87,24 @@
       </label>
     </div>
     <p class="several" in:reveal={{ delay: 900 }}>Várias fotos viram carrossel, colagem ou uma faixa que continua de um slide para o outro.</p>
+
+    <a
+      class="idphoto"
+      href="./3x4"
+      data-testid="home-idphoto"
+      in:reveal={{ delay: 980 }}
+      onclick={(e) => {
+        e.preventDefault();
+        goIdPhoto();
+      }}
+    >
+      <span class="doc" aria-hidden="true"><i></i></span>
+      <span class="words">
+        <strong>Foto 3x4 para documento</strong>
+        <small>Fundo branco, rosto no lugar e folha 10x15 pronta para imprimir</small>
+      </span>
+      <Icon name="next" size={18} />
+    </a>
   </section>
 
   {#if recents.length}
@@ -333,6 +352,63 @@
     color: var(--paper-2);
     text-align: center;
     text-wrap: balance;
+  }
+
+  .idphoto {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 22px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: rgb(255 255 255 / 0.025);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--paper);
+    text-decoration: none;
+    transition:
+      box-shadow var(--t-mid) var(--ease-swift),
+      transform var(--t-fast) var(--ease-swift);
+  }
+
+  .idphoto:hover {
+    box-shadow: inset 0 0 0 1px rgb(255 184 119 / 0.35);
+  }
+
+  .idphoto:active {
+    transform: scale(0.99);
+  }
+
+  .doc {
+    flex: none;
+    display: grid;
+    place-items: end center;
+    width: 30px;
+    height: 40px;
+    border-radius: 3px;
+    background: var(--paper);
+    overflow: hidden;
+  }
+
+  .doc i {
+    width: 18px;
+    height: 26px;
+    border-radius: 9px 9px 3px 3px;
+    background: #9a8f84;
+  }
+
+  .idphoto .words {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+  }
+
+  .idphoto strong {
+    font-weight: 600;
+  }
+
+  .idphoto small {
+    font-size: 13px;
+    color: var(--paper-2);
   }
 
   .recents {
