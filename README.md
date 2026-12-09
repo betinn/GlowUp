@@ -160,11 +160,14 @@ o órgão pede e troca o fundo por um liso, tudo no aparelho. Dá para ajustar a
 mouse ou com o teclado.
 
 Formatos: 3x4 cm (RG, CNH e outros documentos), 5x7 cm (passaporte de criança e passaporte oficial), 2x2 pol. (visto
-dos EUA) e 35x45 mm (Schengen, com fundo cinza claro). Avisos dizem o que corrigir, sem impedir de baixar.
+dos EUA) e 35x45 mm (Schengen, com fundo cinza claro). Avisos dizem o que corrigir, sem impedir de baixar: boca
+aberta, olhos fechados, cabeça virada, luz de um lado, olho vermelho (com conserto) e roupa completada quando a foto
+acaba no queixo. Só uma foto sem rosto não baixa.
 
 Saem dois arquivos em JPG com 300 dpi: a foto no tamanho do formato e uma folha 10x15 com as cópias e marcas de
-corte, para imprimir em qualquer laboratório. A primeira foto baixa o detector de rosto e o modelo do fundo, cerca de
-22 MB, uma vez só.
+corte, longe da borda, para imprimir em qualquer laboratório em tamanho real. Depois de baixar, a tela diz em que
+pasta o arquivo ficou. O detector de rosto e o modelo do fundo, cerca de 22 MB, baixam uma vez só: no computador ao
+abrir a tela, no celular ao tocar em câmera ou galeria.
 
 ## Atalhos
 

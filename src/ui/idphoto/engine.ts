@@ -1,15 +1,16 @@
 /**
  * The work of the document photo tool, on the side of the page: the detector finds the face, a worker cuts the
  * person out, and canvases draw the photo and the sheet at print size. The models are files of this site that
- * download once, on the first photo. The photo never leaves the device.
+ * download once, as soon as the person shows they want a photo. The photo never leaves the device.
  */
 
 import { loadDetector, FaceScan, MODEL_BYTES, WASM_BYTES } from '../../core/face/detector';
 import type { Face } from '../../core/face/scan';
 import { matteSize } from '../../core/light/models';
 import type { SourceImage } from '../../core/source';
-import { frameMatrix, type Frame } from '../../core/idphoto/frame';
-import { aspectOf, DPI, mmToPx, type IdFormat } from '../../core/idphoto/formats';
+import { frameCorners, frameFor, frameMatrix, type Frame, type Head } from '../../core/idphoto/frame';
+import { aspectOf, DPI, ID_FORMATS, mmToPx, type IdFormat } from '../../core/idphoto/formats';
+import type { BodyHead, Pads } from '../../core/idphoto/body';
 import { withDpi } from '../../core/idphoto/jpeg';
 import { planSheet, sheetPixels, MARK_WIDTH_MM } from '../../core/idphoto/sheet';
 import type { CutAnswer, CutAsk, Shot } from '../../core/idphoto/idphoto.worker';
@@ -68,15 +69,25 @@ function ask(message: CutAsk, transfer: Transferable[], step?: (done: number) =>
   });
 }
 
+/** Share of the bytes that arrived, and who wants to know. */
+let arrived = 0;
+const listeners = new Set<(fraction: number) => void>();
+
 /**
- * Downloads and starts the face detector and the cutout, once. `progress` gets the share of the bytes that
- * arrived. The two parts download side by side; a failed attempt can be tried again.
+ * Downloads and starts the face detector and the cutout, once: a second call while the first is on its way
+ * waits for the same download. `progress` gets the share of the bytes that arrived. The two parts download side
+ * by side; a failed attempt can be tried again.
  */
-export function loadModels(progress: (fraction: number) => void): Promise<void> {
-  if (loading) return loading;
+export function loadModels(progress: (fraction: number) => void = () => undefined): Promise<void> {
+  listeners.add(progress);
+  progress(arrived);
+  if (loading) return loading.finally(() => listeners.delete(progress));
   let face = 0;
   let cut = 0;
-  const tell = () => progress(Math.min(1, face + cut));
+  const tell = () => {
+    arrived = Math.min(1, face + cut);
+    for (const l of listeners) l(arrived);
+  };
   const faceShare = (WASM_BYTES + MODEL_BYTES) / TOTAL_BYTES;
   const detector = loadDetector(
     (f) => {
@@ -90,7 +101,7 @@ export function loadModels(progress: (fraction: number) => void): Promise<void> 
     let received = 0;
     const count = (bytes: number) => {
       received += bytes;
-      cut = (received / TOTAL_BYTES) * 1;
+      cut = received / TOTAL_BYTES;
       tell();
     };
     const [matte, runtime] = await Promise.all([download(matteUrl, count), download(runtimeUrl, count)]);
@@ -104,10 +115,17 @@ export function loadModels(progress: (fraction: number) => void): Promise<void> 
     const answer = await ask({ id: ++asks, kind: 'load', matte, runtime }, [matte, runtime]);
     if (answer.kind !== 'loaded') throw new Error(answer.kind === 'failed' ? answer.message : 'load-failed');
   })();
-  loading = Promise.all([detector, cutter]).then(() => undefined);
-  loading.catch(drop);
-  return loading;
+  const all = Promise.all([detector, cutter]).then(() => undefined);
+  loading = all;
+  all.catch(() => {
+    arrived = 0;
+    drop();
+  });
+  return all.finally(() => listeners.delete(progress));
 }
+
+/** The models are loaded: a photo goes straight to the face and the cutout. */
+export const modelsReady = () => worker !== null && arrived >= 1;
 
 /** The faces of a photo, the largest first. */
 export async function findFaces(source: SourceImage): Promise<Face[]> {
@@ -176,25 +194,57 @@ export async function cutOut(picture: OffscreenCanvas, seed: { x: number; y: num
   return { cut: new ImageData(new Uint8ClampedArray(answer.cut), answer.w, answer.h), ms: answer.ms };
 }
 
-/** Share of the region added below a photo that ends close under the chin. */
-const GROW_SHARE = 0.3;
+/** Room left around the frames of every format when the body is drawn on, as a share of the head. */
+const BODY_MARGIN = 0.11;
 
 /**
- * The cutout as a picture, carried on below the bottom edge of the photo when the region reaches it: the last
- * row of the clothes repeats downward, so a frame that needs more photo than there is shows the shirt going on
- * instead of an empty corner. The hint about the shoulders still asks for a photo with more of them.
+ * What the body below the chin needs to be drawn on, in pixels of the picture of the region: the head and how
+ * far past the region the frames of the formats reach, with a little room to move. Null when the photo has all
+ * the room the frames need.
  */
-export function growDown(cut: ImageData, region: Region, photoH: number): { canvas: OffscreenCanvas; region: Region } {
-  const touches = region.y + region.h >= photoH - 1;
-  const extra = touches ? Math.round(cut.height * GROW_SHARE) : 0;
-  const canvas = new OffscreenCanvas(cut.width, cut.height + extra);
-  const c = canvas.getContext('2d')!;
-  c.putImageData(cut, 0, 0);
-  if (extra) {
-    c.imageSmoothingEnabled = false;
-    c.drawImage(canvas, 0, cut.height - 1, cut.width, 1, 0, cut.height, cut.width, extra);
+export function bodyFor(face: Face, head: Head, source: SourceImage, region: Region): { head: BodyHead; pads: Pads } | null {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const format of ID_FORMATS) {
+    for (const [x, y] of frameCorners(frameFor(head, format), aspectOf(format))) {
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
   }
-  return { canvas, region: { ...region, h: region.h + extra / region.scale } };
+  const k = region.scale;
+  const margin = BODY_MARGIN * Math.hypot(head.chin[0] - head.crown[0], head.chin[1] - head.crown[1]);
+  const pads = {
+    left: Math.max(0, Math.ceil((region.x - (minX - margin)) * k)),
+    right: Math.max(0, Math.ceil((maxX + margin - (region.x + region.w)) * k)),
+    bottom: Math.max(0, Math.ceil((maxY + margin - (region.y + region.h)) * k)),
+  };
+  if (pads.bottom < 2 && pads.left < 2 && pads.right < 2) return null;
+  const at = (p: readonly [number, number]): [number, number] => [(p[0] - region.x) * k, (p[1] - region.y) * k];
+  const lips = face.parts.innerLips.length ? face.parts.innerLips : face.parts.outerLips;
+  const mouth = lips.length ? lips.reduce((sum, p) => sum + p[1], 0) / lips.length : (head.chin[1] / source.h + face.box.y + face.box.h * 0.75) / 2;
+  return { head: { chin: at(head.chin), eyes: [at(head.eyes[0]), at(head.eyes[1])], crown: at(head.crown), mouthY: (mouth * source.h - region.y) * k }, pads };
+}
+
+/**
+ * The body drawn on below a photo that ends close under the chin, and beside it where the photo is narrow: see
+ * `completeBody`. `picture` is the region as cut, `cut` the cutout of it. The region of the answer covers the
+ * larger picture.
+ */
+export async function addBody(picture: OffscreenCanvas, cut: ImageData, region: Region, body: { head: BodyHead; pads: Pads }): Promise<{ cut: ImageData; region: Region; drawn: number }> {
+  if (!worker) throw new Error('models-not-loaded');
+  const photo = shotOf(picture, cut.width, cut.height);
+  const bytes = cut.data.slice().buffer as ArrayBuffer;
+  const answer = await ask({ id: ++asks, kind: 'body', photo, cut: bytes, head: body.head, pads: body.pads }, [photo.rgba, bytes]);
+  if (answer.kind !== 'done') throw new Error(answer.kind === 'failed' ? answer.message : 'body-failed');
+  const k = region.scale;
+  const ox = answer.ox ?? 0;
+  return {
+    cut: new ImageData(new Uint8ClampedArray(answer.cut), answer.w, answer.h),
+    region: { x: region.x - ox / k, y: region.y, w: answer.w / k, h: answer.h / k, scale: k },
+    drawn: answer.drawn ?? 0,
+  };
 }
 
 /** What a photo is drawn from: the picture of the region, cut out or not. */
