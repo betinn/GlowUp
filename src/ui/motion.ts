@@ -17,10 +17,11 @@ export function reveal(_node: Element, { duration = 520, delay = 0, y = 10 } = {
 }
 
 /** Bottom sheet or side panel entrance. */
-export function rise(_node: Element, { duration = 280, y = 24 } = {}): TransitionConfig {
+export function rise(_node: Element, { duration = 280, y = 24, delay = 0 } = {}): TransitionConfig {
   if (reducedMotion()) return { duration: 100, css: (t) => `opacity: ${t}` };
   return {
     duration,
+    delay,
     easing: cubicOut,
     css: (t, u) => `opacity: ${t}; transform: translateY(${u * y}px)`,
   };

@@ -38,7 +38,7 @@ export const SMALL_HEAD = 0.85;
  */
 export const MOUTH_OPEN = 0.08;
 
-export type HintId = 'none' | 'many' | 'small' | 'crown' | 'shoulders' | 'eyes' | 'mouth' | 'tilt' | 'turn' | 'light';
+export type HintId = 'none' | 'many' | 'small' | 'crown' | 'shoulders' | 'eyes' | 'mouth' | 'tilt' | 'turn' | 'light' | 'redeye' | 'size' | 'away';
 
 export interface Hint {
   id: HintId;
@@ -184,8 +184,6 @@ export interface Reading {
   format: IdFormat;
   /** The top of the hair touches the top edge of the photo. */
   crownCut: boolean;
-  /** The frame goes past the bottom of the photo by this share of its height. */
-  bottomMissing: number;
   openness: number[];
   /** See `mouthGap`. */
   mouth: number;
@@ -193,23 +191,79 @@ export interface Reading {
   tilt: number;
   turn: number;
   light: number;
+  /** Eyes with a red pupil. */
+  redEyes?: number;
 }
 
 /** Pixels of the head in the printed file. */
 export const headNeeded = (format: IdFormat, dpi = DPI) => (format.heightMm * format.head.target * dpi) / 25.4;
 
+/** Without a face there is no document photo: the one hint that keeps the files from downloading. */
+export const NO_FACE: Hint = { id: 'none', text: 'Não achei um rosto nesta foto, então não dá para baixar. Escolha uma foto de frente, com o rosto todo à mostra.' };
+
 /** The hints, most important first. */
 export function hints(r: Reading): Hint[] {
-  if (r.faces === 0) return [{ id: 'none', text: 'Não achei um rosto nesta foto. Use uma foto de frente, com o rosto todo à mostra, ou ajuste à mão.' }];
+  if (r.faces === 0) return [NO_FACE];
   const out: Hint[] = [];
   if (r.crownCut) out.push({ id: 'crown', text: 'O alto da cabeça ficou fora da foto. Tire outra com um espaço acima do cabelo.' });
-  if (r.bottomMissing > 0.06) out.push({ id: 'shoulders', text: 'A foto acaba perto do queixo e eu completei a roupa. Tire outra mostrando os ombros.' });
+  if (r.redEyes) out.push({ id: 'redeye', text: 'O flash deixou o olho vermelho, e foto com olho vermelho é recusada. Corrija aqui ou tire outra sem flash.' });
   if (r.openness.length && Math.min(...r.openness) < EYE_CLOSED) out.push({ id: 'eyes', text: 'Parece que os olhos estão fechados. Tire outra com os olhos bem abertos.' });
-  if (r.mouth > MOUTH_OPEN) out.push({ id: 'mouth', text: 'A boca está aberta ou mostrando os dentes. Na foto de documento, boca fechada e rosto sério.' });
+  if (r.mouth > MOUTH_OPEN) out.push({ id: 'mouth', text: 'A boca está aberta ou mostrando os dentes, e assim a foto pode ser recusada. Tire outra de boca fechada e rosto sério.' });
   if (r.turn > TURN_LIMIT) out.push({ id: 'turn', text: 'O rosto está virado para o lado. Olhe reto para a câmera.' });
   if (Math.abs(r.tilt) > TILT_LIMIT) out.push({ id: 'tilt', text: 'A cabeça estava inclinada e eu endireitei a foto. Se puder, tire outra com a cabeça reta.' });
   if (r.light > SIDE_LIGHT) out.push({ id: 'light', text: 'A luz bate só de um lado do rosto. Fique de frente para a janela ou para a lâmpada.' });
   if (r.headPx < headNeeded(r.format) * SMALL_HEAD) out.push({ id: 'small', text: 'O rosto está pequeno nesta foto e pode sair borrado no papel. Chegue mais perto da câmera.' });
   if (r.faces > 1) out.push({ id: 'many', text: 'Achei mais de um rosto e usei o maior. Na foto de documento, só você.' });
   return out;
+}
+
+/** Share of the frame, below the chin, where the clothes are drawn on, past which the hint about them shows. */
+export const MADE_UP_SHARE = 0.03;
+
+/**
+ * The hint about clothes drawn on below a photo that ends close under the chin, or null when the photo shows
+ * enough of them. `share` is the part of the frame they cover. Some offices refuse an edited photo: it says so.
+ */
+export function clothesHint(format: IdFormat, share: number): Hint | null {
+  if (share < MADE_UP_SHARE) return null;
+  const why = 'A foto acaba logo abaixo do queixo, então completei a roupa e os ombros.';
+  return {
+    id: 'shoulders',
+    text: format.noEdits
+      ? `${why} O consulado dos EUA pode recusar foto editada: tire outra foto mostrando os ombros.`
+      : `${why} Para ficar natural e sem risco de recusa, tire outra foto mostrando os ombros.`,
+  };
+}
+
+/** Below this share of the longest side of the photo, a face is small for a document photo. */
+export const FACE_SHARE_MIN = 0.08;
+/** A face is taller than wide: its box, in pixels, over this. */
+export const FACE_ASPECT_MIN = 1.02;
+/** Degrees a face may lean and still read as a face meant for a document photo. */
+export const FACE_TILT_MAX = 20;
+/** Turned further than this, see `turnOf`, it is a profile. */
+export const FACE_TURN_MAX = 0.35;
+
+/**
+ * Whether what the detector found reads as the face of a document photo. On a screenshot, a drawing or a
+ * crowd it finds small, wide, leaning "faces"; one oddity happens in a real photo, two together do not.
+ */
+export function plausibleFace(face: Face, w: number, h: number): boolean {
+  const bw = face.box.w * w;
+  const bh = face.box.h * h;
+  const [a, b] = eyeCenters(face, w, h);
+  const tilt = Math.abs((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI);
+  const odd = [Math.max(bw, bh) / Math.max(w, h) < FACE_SHARE_MIN, bh / Math.max(1, bw) < FACE_ASPECT_MIN, tilt > FACE_TILT_MAX, turnOf(face, w, h) > FACE_TURN_MAX];
+  return odd.filter(Boolean).length < 2;
+}
+
+/**
+ * The faces a document photo is made from: the plausible ones, the largest first. Another face counts only when
+ * it is at least half as wide as the largest, as a person beside, not a picture on the wall behind.
+ */
+export function documentFaces(faces: readonly Face[], w: number, h: number): Face[] {
+  const real = faces.filter((f) => plausibleFace(f, w, h)).sort((p, q) => q.box.w * q.box.h * w * h - p.box.w * p.box.h * w * h);
+  if (!real.length) return [];
+  const big = real[0].box.w * real[0].box.h;
+  return real.filter((f) => f.box.w * f.box.h >= big * 0.25);
 }

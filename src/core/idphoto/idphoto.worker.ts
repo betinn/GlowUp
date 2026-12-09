@@ -10,6 +10,7 @@
 import * as ort from 'onnxruntime-web/webgpu';
 import { MATTE_NORM, resample, toPlanes } from '../light/models';
 import { keepJoined, refineMatte, unmix } from './cutout';
+import { completeBody, type BodyHead, type Pads } from './body';
 
 /** A picture as RGBA bytes. */
 export interface Shot {
@@ -18,12 +19,15 @@ export interface Shot {
   h: number;
 }
 
-export type CutAsk = { id: number; kind: 'load'; matte: ArrayBuffer; runtime: ArrayBuffer } | { id: number; kind: 'run'; small: Shot; full: Shot; seed: { x: number; y: number } | null };
+export type CutAsk =
+  | { id: number; kind: 'load'; matte: ArrayBuffer; runtime: ArrayBuffer }
+  | { id: number; kind: 'run'; small: Shot; full: Shot; seed: { x: number; y: number } | null }
+  | { id: number; kind: 'body'; photo: Shot; cut: ArrayBuffer; head: BodyHead; pads: Pads };
 
 export type CutAnswer =
   | { id: number; kind: 'loaded' }
   | { id: number; kind: 'step'; done: number }
-  | { id: number; kind: 'done'; cut: ArrayBuffer; w: number; h: number; ms: number }
+  | { id: number; kind: 'done'; cut: ArrayBuffer; w: number; h: number; ms: number; ox?: number; drawn?: number }
   | { id: number; kind: 'failed'; message: string };
 
 let session: ort.InferenceSession | null = null;
@@ -55,8 +59,20 @@ async function run(id: number, small: Shot, full: Shot, seed: { x: number; y: nu
   post({ id, kind: 'done', cut: cut.buffer as ArrayBuffer, w: full.w, h: full.h, ms: Math.round(performance.now() - began) }, [cut.buffer]);
 }
 
+/** The body below a photo that ends close under the chin, drawn on: see `completeBody`. */
+async function grow(id: number, photo: Shot, cut: ArrayBuffer, head: BodyHead, pads: Pads): Promise<void> {
+  const began = performance.now();
+  const body = completeBody(new Uint8ClampedArray(photo.rgba), new Uint8ClampedArray(cut), photo.w, photo.h, head, pads);
+  post({ id, kind: 'done', cut: body.rgba.buffer as ArrayBuffer, w: body.w, h: body.h, ms: Math.round(performance.now() - began), ox: body.ox, drawn: body.drawn }, [body.rgba.buffer]);
+}
+
 self.onmessage = (event: MessageEvent<CutAsk>) => {
   const ask = event.data;
-  const work = ask.kind === 'load' ? load(ask.matte, ask.runtime).then(() => post({ id: ask.id, kind: 'loaded' })) : run(ask.id, ask.small, ask.full, ask.seed);
+  const work =
+    ask.kind === 'load'
+      ? load(ask.matte, ask.runtime).then(() => post({ id: ask.id, kind: 'loaded' }))
+      : ask.kind === 'run'
+        ? run(ask.id, ask.small, ask.full, ask.seed)
+        : grow(ask.id, ask.photo, ask.cut, ask.head, ask.pads);
   work.catch((err: unknown) => post({ id: ask.id, kind: 'failed', message: err instanceof Error ? err.message : String(err) }));
 };

@@ -812,17 +812,25 @@ filtro e sai com uma cópia nova.
 Uma tela só para a foto de documento, fora do editor, aberta pela tela inicial ou pelo endereço `/3x4`.
 
 - **Celular.** De cima para baixo: o título com "A foto não sai do aparelho", os formatos em fichas, a foto no
-  quadro do formato em toda a largura, e o painel com o aviso e as ações. Os botões de baixar ficam embaixo, no
-  alcance do polegar. O botão da folha mostra uma folha em miniatura e o número de cópias.
+  quadro do formato em toda a largura, até 60% da altura da tela, e o painel com os controles, os avisos e
+  as ações. A página rola em vez de encolher a foto. Antes da foto, tudo cabe numa tela, e o quadro vazio também
+  abre a escolha da foto. O botão da folha mostra uma folha em miniatura e o número de cópias, e abre a folha grande
+  por cima, com como imprimir e o botão de baixar.
 - **Computador.** A foto grande à esquerda e, à direita, numa coluna de 400 px, os formatos, a prévia da folha, os
-  avisos, os controles de aproximar e girar e as ações.
-- **Quadro.** A foto aparece no tamanho do formato, com um oval tracejado onde vai o rosto. Antes da foto, o oval
-  convida a tirar ou escolher uma.
+  controles de aproximar e girar, os avisos e as ações. "Escolher foto" vem antes de "Usar a câmera".
+- **Quadro.** A foto aparece no tamanho do formato, com um oval tracejado onde vai o rosto enquanto ela se move.
+  Pronta a foto, o oval some, para não parecer parte dela. Antes da foto, o oval convida a tirar ou escolher uma.
+- **Controles.** Aproximar, girar (no celular, dois botões de 1°) e, só depois que a pessoa mexe, "Centralizar". Ficam
+  logo abaixo da foto, nunca por cima dela.
 - **Trabalho.** A foto aparece logo; o fundo novo entra por cima num esmaecer quando o recorte acaba, e o
-  enquadramento desliza até o lugar. Uma barra fina mostra o progresso do primeiro download.
+  enquadramento desliza até o lugar. Uma barra fina mostra o progresso do primeiro download e quanto falta, e as
+  dicas ficam à mostra enquanto isso.
 - **Movimento.** Só `transform` e `opacity`, de 150 a 450 ms. As cópias da prévia da folha entram uma depois da
   outra. Com `prefers-reduced-motion`, nada anima.
-- **Avisos.** Um por linha, com o que fazer. No celular, o primeiro e "Ver mais N avisos". Sem avisos: "Tudo certo".
+- **Avisos.** Todos à mostra, um por cartão, com o que fazer, em letra de 15 px. O que um órgão pode recusar (roupa
+  desenhada, olho vermelho, boca aberta, olhos fechados) tem borda e oferece a ação: "Tirar outra foto" ou "Corrigir
+  olho vermelho". Sem avisos: "Tudo certo". Sem rosto, o motivo fica logo acima dos botões de baixar, desligados.
+- **Depois de baixar.** Um cartão diz onde o arquivo está naquele aparelho e, para a folha, como pedir a impressão.
 
 ## Layout
 

@@ -417,12 +417,30 @@ continua sendo retocada no editor de sempre.
 - [x] Câmera frontal com o quadro do formato
 - [x] Testes de unidade com exemplos feitos à mão e e2e de abrir `/3x4`, carregar, baixar a foto e a folha
 - [ ] O alto da cabeça sai da máscara do fundo: cabelo muito volumoso conta como cabeça e a deixa menor
-- [ ] A roupa esticada embaixo é um remendo: com a foto cortada no queixo, o aviso pede outra foto
-- [ ] Os avisos não conferem óculos, olho vermelho nem sombra no fundo
+- [x] A roupa esticada embaixo é um remendo: com a foto cortada no queixo, o aviso pede outra foto (M32)
+- [ ] Os avisos não conferem óculos nem sombra no fundo
 - [ ] A tela é só em português, também no formato do visto americano
 - [ ] Sem formatos de outros países além dos quatro, e sem tamanho de folha além do 10x15
 - [ ] As fontes do 2x2 foram lidas pelo índice de busca: a página do Departamento de Estado não abriu direto
 - [ ] Celular de verdade não foi medido: o tempo do recorte vem de um computador
+
+## M32. Foto 3x4, segunda rodada
+
+- [x] Corpo desenhado com forma de ombros, nas cores e no grão da roupa, no lugar da linha esticada
+- [x] Aviso da roupa desenhada em destaque, e no 2x2 que o consulado pode recusar foto editada
+- [x] Olho vermelho lido na pupila, com aviso e conserto que pode ser desfeito
+- [x] Rosto falso de print de tela descartado; sem rosto ou com o rosto fora do quadro, nada baixa
+- [x] Avisos de tamanho pelo gesto, todos os avisos à mostra, foto na largura toda do celular sem encolher
+- [x] Cartão depois de baixar com a pasta do aparelho e como imprimir; folha com 3 mm livres na borda
+- [x] Celular: dica dos gestos, Aproximar, girar com botões, prévia da folha antes de baixar
+- [x] "Centralizar" só depois de mexer, fora da foto; voltar ao início guarda a foto
+- [x] Modelos baixam ao abrir a tela no computador e ao tocar em câmera ou galeria no celular, com o tempo que falta
+- [x] Testes de unidade do corpo, do olho vermelho, dos rostos e da folha; e2e do olho vermelho, da foto sem rosto,
+  da prévia da folha, do giro e da volta à tela
+- [ ] O corpo desenhado é liso: gola, botões e estampa da roupa não continuam
+- [ ] Roupa da cor da parede ainda engana a máscara acima do queixo, e o recorte pode comer um pedaço do ombro
+- [ ] A pupila é procurada só pelos pontos da íris: um detector que erre o olho erra a pupila
+- [ ] O olho vermelho consertado volta ao trocar de foto e voltar: o conserto não é guardado
 
 ## Metas medidas
 

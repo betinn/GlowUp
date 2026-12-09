@@ -2,16 +2,22 @@
  * The 10x15 cm sheet: how many copies of a photo fit, where each one goes and where the cut marks are. Plain
  * numbers, so it can be tested. Sizes are in millimeters until `sheetPixels` turns them into pixels of the file.
  *
- * 10x15 is the photo paper of every pharmacy kiosk and print shop. A margin all around keeps the copies clear of
- * the edge a printer may crop, and a gap between them leaves room to cut each one out with its own edges.
+ * 10x15 is the photo paper of every pharmacy kiosk and print shop. A margin all around keeps the copies and the
+ * cut marks clear of the edge a printer may crop, and a gap between them leaves room to cut each one out with
+ * its own edges.
  */
 
 import { DPI, mmToPx, type IdFormat } from './formats';
 
 export const SHEET_SHORT_MM = 100;
 export const SHEET_LONG_MM = 150;
-/** Room at the edges of the sheet, where the cut marks go. A kiosk that fills the paper crops about 2 mm. */
-export const SHEET_MARGIN_MM = 3;
+/**
+ * Nothing is printed this close to the edge of the sheet. A kiosk or a lab that fills the paper, instead of
+ * printing it at its real size, crops up to about 3 mm on each side.
+ */
+export const SHEET_SAFE_MM = 3;
+/** Room from the edge of the sheet to the copies: the safe edge, then the cut marks. */
+export const SHEET_MARGIN_MM = 5.5;
 /** Room between two copies. */
 export const SHEET_GAP_MM = 2;
 /** Cut marks stop this far from a copy, so a mark never shows on the photo after the cut. */
@@ -66,7 +72,7 @@ function layout(width: number, height: number, w: number, h: number): Sheet {
  * Marks in the margin of the sheet, in line with every edge of every copy: one cut across the whole sheet along
  * each line frees the copies with their edges exact. The marks never enter the block of copies.
  */
-export function cutMarks(copies: readonly Rect[], width: number, height: number, clear = MARK_CLEAR_MM, length = MARK_LENGTH_MM): Mark[] {
+export function cutMarks(copies: readonly Rect[], width: number, height: number, clear = MARK_CLEAR_MM, length = MARK_LENGTH_MM, safe = SHEET_SAFE_MM): Mark[] {
   if (!copies.length) return [];
   const xs = [...new Set(copies.flatMap((c) => [c.x, c.x + c.w]).map((v) => +v.toFixed(4)))].sort((a, b) => a - b);
   const ys = [...new Set(copies.flatMap((c) => [c.y, c.y + c.h]).map((v) => +v.toFixed(4)))].sort((a, b) => a - b);
@@ -76,12 +82,12 @@ export function cutMarks(copies: readonly Rect[], width: number, height: number,
   const right = Math.max(...copies.map((c) => c.x + c.w));
   const marks: Mark[] = [];
   for (const x of xs) {
-    marks.push({ x1: x, y1: Math.max(0, top - clear - length), x2: x, y2: top - clear });
-    marks.push({ x1: x, y1: bottom + clear, x2: x, y2: Math.min(height, bottom + clear + length) });
+    marks.push({ x1: x, y1: Math.max(safe, top - clear - length), x2: x, y2: top - clear });
+    marks.push({ x1: x, y1: bottom + clear, x2: x, y2: Math.min(height - safe, bottom + clear + length) });
   }
   for (const y of ys) {
-    marks.push({ x1: Math.max(0, left - clear - length), y1: y, x2: left - clear, y2: y });
-    marks.push({ x1: right + clear, y1: y, x2: Math.min(width, right + clear + length), y2: y });
+    marks.push({ x1: Math.max(safe, left - clear - length), y1: y, x2: left - clear, y2: y });
+    marks.push({ x1: right + clear, y1: y, x2: Math.min(width - safe, right + clear + length), y2: y });
   }
   return marks;
 }
@@ -104,5 +110,5 @@ export function sheetPixels(sheet: Sheet, format: IdFormat, dpi = DPI): Sheet {
   const copies = sheet.copies.map((c) => ({ x: Math.round(px(c.x)), y: Math.round(px(c.y)), w, h }));
   const width = mmToPx(sheet.width, dpi);
   const height = mmToPx(sheet.height, dpi);
-  return { ...sheet, width, height, copies, marks: cutMarks(copies, width, height, px(MARK_CLEAR_MM), px(MARK_LENGTH_MM)) };
+  return { ...sheet, width, height, copies, marks: cutMarks(copies, width, height, px(MARK_CLEAR_MM), px(MARK_LENGTH_MM), px(SHEET_SAFE_MM)) };
 }

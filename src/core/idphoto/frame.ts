@@ -208,6 +208,22 @@ export function outside(frame: Frame, aspect: number, w: number, h: number): { t
   return { top: top / (steps + 1), bottom: bottom / (steps + 1), side: side / (steps + 1) };
 }
 
+/**
+ * Share of the frame that lies outside the photo below the line `fromY`: where the body is drawn on, not seen.
+ * Above that line, outside the photo is only background.
+ */
+export function madeUpShare(frame: Frame, aspect: number, w: number, h: number, fromY: number): number {
+  const steps = 24;
+  let out = 0;
+  for (let i = 0; i < steps; i++) {
+    for (let j = 0; j < steps; j++) {
+      const [x, y] = fromFrame(frame, aspect, [(i + 0.5) / steps, (j + 0.5) / steps]);
+      if (y > fromY && (x < 0 || x > w || y > h)) out++;
+    }
+  }
+  return out / (steps * steps);
+}
+
 /** Aspect of a format, here so the screen needs one import. */
 export { aspectOf };
 

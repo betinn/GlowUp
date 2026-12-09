@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { aspectOf, DPI, ID_FORMATS, idFormat, mmToPx } from '../../src/core/idphoto/formats';
-import { autoFrame, axes, bottomInside, eyeAngle, frameMatrix, fromFrame, guideOval, measure, pan, toFrame, wholeFrame, zoom, ZOOM_IN, ZOOM_OUT, type Head, type Pt } from '../../src/core/idphoto/frame';
-import { cutMarks, fitCount, planSheet, sheetPixels, SHEET_GAP_MM, SHEET_MARGIN_MM } from '../../src/core/idphoto/sheet';
+import { autoFrame, axes, bottomInside, eyeAngle, frameFor, frameMatrix, fromFrame, guideOval, madeUpShare, measure, pan, toFrame, wholeFrame, zoom, ZOOM_IN, ZOOM_OUT, type Head, type Pt } from '../../src/core/idphoto/frame';
+import { cutMarks, fitCount, planSheet, sheetPixels, SHEET_GAP_MM, SHEET_MARGIN_MM, SHEET_SAFE_MM } from '../../src/core/idphoto/sheet';
 import { readDpi, withDpi } from '../../src/core/idphoto/jpeg';
-import { crownFromMatte, eyeOpenness, headNeeded, hints, mouthGap, sideLight, turnOf, type Reading } from '../../src/core/idphoto/checks';
+import { clothesHint, crownFromMatte, documentFaces, eyeOpenness, headNeeded, hints, MADE_UP_SHARE, mouthGap, plausibleFace, sideLight, turnOf, type Reading } from '../../src/core/idphoto/checks';
 import { keepJoined, unmix } from '../../src/core/idphoto/cutout';
 import { makeFace } from '../../src/core/face/scan';
 import { idPhotoPage } from '../../scripts/vite-dist-plugin';
+import { deviceOf, PRINT_SHEET, savedWhere } from '../../src/ui/idphoto/where';
 
 /** A head drawn by hand: eyes 200 px apart at y = 500, chin at 800 and the top of the hair at 300. 500 px tall. */
 const HEAD: Head = { eyes: [[400, 500], [600, 500]], chin: [500, 800], crown: [500, 300] };
@@ -151,15 +152,17 @@ describe('the automatic framing', () => {
 });
 
 describe('the 10x15 sheet', () => {
-  it('fits the copies worked out by hand, with 3 mm of margin and 2 mm between copies', () => {
-    // 3x4 standing: (94 + 2) / 32 = 3 across and (144 + 2) / 42 = 3 down. Lying: 4 by 2 = 8. Standing wins with 9.
-    // 5x7: 1 by 2 standing, 2 by 1 lying. 2x2 in (50.8 mm): 1 by 2 or 2 by 1. 35x45: (96 / 37) = 2 by (146 / 47) = 3.
+  it('fits the copies worked out by hand, with 5.5 mm of margin and 2 mm between copies', () => {
+    // 3x4 standing: (89 + 2) / 32 = 2 across and (139 + 2) / 42 = 3 down, 6. Lying: (139 + 2) / 32 = 4 by
+    // (89 + 2) / 42 = 2, 8: lying wins. 5x7: 1 by 1 standing, 2 by 1 lying. 2x2 in (50.8 mm): 1 by 2 or 2 by 1.
+    // 35x45: (91 / 37) = 2 by (141 / 47) = 3.
     const counts = Object.fromEntries(ID_FORMATS.map((f) => [f.id, planSheet(f).copies.length]));
-    expect(counts).toEqual({ '3x4': 9, '5x7': 2, '2x2': 2, '35x45': 6 });
-    expect(planSheet(idFormat('3x4'))).toMatchObject({ width: 100, height: 150, cols: 3, rows: 3 });
-    expect(fitCount(94, 30, 2)).toBe(3);
-    expect(fitCount(94, 31, 2)).toBe(2);
-    expect(SHEET_MARGIN_MM).toBe(3);
+    expect(counts).toEqual({ '3x4': 8, '5x7': 2, '2x2': 2, '35x45': 6 });
+    expect(planSheet(idFormat('3x4'))).toMatchObject({ width: 150, height: 100, cols: 4, rows: 2 });
+    expect(fitCount(89, 30, 2)).toBe(2);
+    expect(fitCount(139, 30, 2)).toBe(4);
+    expect(SHEET_MARGIN_MM).toBe(5.5);
+    expect(SHEET_SAFE_MM).toBe(3);
     expect(SHEET_GAP_MM).toBe(2);
   });
 
@@ -180,20 +183,33 @@ describe('the 10x15 sheet', () => {
     }
   });
 
-  it('is 1181 by 1772 pixels with copies of the exact size of the photo file', () => {
+  it('is 1772 by 1181 pixels, lying, with copies of the exact size of the photo file', () => {
     const f = idFormat('3x4');
     const px = sheetPixels(planSheet(f), f);
-    expect([px.width, px.height]).toEqual([1181, 1772]);
+    expect([px.width, px.height]).toEqual([1772, 1181]);
     expect(px.copies.every((c) => c.w === 354 && c.h === 472)).toBe(true);
-    // The block is 3 * 30 + 2 * 2 = 94 mm wide and 124 mm high: the first copy at 3 mm and 13 mm, 35.4 and 153.5 px.
-    expect(px.copies[0]).toMatchObject({ x: 35, y: 154 });
+    // The block is 4 * 30 + 3 * 2 = 126 mm wide and 82 mm high: the first copy at 12 mm and 9 mm, 141.7 and 106.3 px.
+    expect(px.copies[0]).toMatchObject({ x: 142, y: 106 });
     expect(px.copies[1].x - px.copies[0].x).toBe(Math.round((32 / 25.4) * 300));
+  });
+
+  it('keeps the cut marks 3 mm from the edge, where a print that fills the paper may crop', () => {
+    for (const f of ID_FORMATS) {
+      const s = planSheet(f);
+      expect(s.marks.length).toBeGreaterThan(0);
+      for (const m of s.marks) {
+        for (const v of [m.x1, m.x2]) expect(Math.min(v, s.width - v)).toBeGreaterThanOrEqual(SHEET_SAFE_MM - 1e-9);
+        for (const v of [m.y1, m.y2]) expect(Math.min(v, s.height - v)).toBeGreaterThanOrEqual(SHEET_SAFE_MM - 1e-9);
+        // Long enough to lay a ruler on, even where the copies come closest to the edge.
+        expect(Math.hypot(m.x2 - m.x1, m.y2 - m.y1)).toBeGreaterThanOrEqual(2 - 1e-9);
+      }
+    }
   });
 
   it('puts the cut marks in the margin, in line with every edge, and never on a photo', () => {
     const f = idFormat('3x4');
     const s = planSheet(f);
-    // Six vertical lines of cut (two per column) and six horizontal, each marked at both ends.
+    // Eight vertical lines of cut (two per column) and four horizontal, each marked at both ends.
     expect(s.marks.length).toBe(24);
     for (const m of s.marks) {
       for (const c of s.copies) {
@@ -308,7 +324,6 @@ describe('what the hints read', () => {
     headPx: 2000,
     format: idFormat('3x4'),
     crownCut: false,
-    bottomMissing: 0,
     openness: [0.3, 0.3],
     mouth: 0,
     tilt: 0,
@@ -323,7 +338,7 @@ describe('what the hints read', () => {
     expect(ids({ faces: 0 })).toEqual(['none']);
     expect(ids({ faces: 2 })).toEqual(['many']);
     expect(ids({ crownCut: true })).toEqual(['crown']);
-    expect(ids({ bottomMissing: 0.2 })).toEqual(['shoulders']);
+    expect(ids({ redEyes: 1 })).toEqual(['redeye']);
     expect(ids({ openness: [0.3, 0.06] })).toEqual(['eyes']);
     expect(ids({ tilt: -12 })).toEqual(['tilt']);
     expect(ids({ turn: 0.3 })).toEqual(['turn']);
@@ -335,6 +350,87 @@ describe('what the hints read', () => {
     expect(ids({ headPx: 200 })).toEqual(['small']);
     expect(ids({ headPx: 300 })).toEqual([]);
     for (const h of hints(reading({ crownCut: true, light: 1, tilt: 20 }))) expect(h.text.length).toBeLessThan(110);
+  });
+
+  it('says when the clothes were drawn on, and for the US that an edited photo may be refused', () => {
+    expect(clothesHint(idFormat('3x4'), 0)).toBeNull();
+    expect(clothesHint(idFormat('3x4'), MADE_UP_SHARE / 2)).toBeNull();
+    const br = clothesHint(idFormat('3x4'), 0.2)!;
+    expect(br.id).toBe('shoulders');
+    expect(br.text).toContain('tire outra foto mostrando os ombros');
+    expect(br.text).not.toContain('EUA');
+    expect(clothesHint(idFormat('2x2'), 0.2)!.text).toContain('pode recusar foto editada');
+  });
+});
+
+describe('the part of the frame drawn on', () => {
+  it('counts only what lies outside the photo below the chin', () => {
+    const f = frameFor(HEAD, idFormat('3x4'));
+    const a = aspectOf(idFormat('3x4'));
+    // A photo far larger than the frame: nothing is drawn on.
+    expect(madeUpShare(f, a, 5000, 5000, 800)).toBe(0);
+    // A photo that stops at the chin: the frame below it is drawn on, a bit less than what lies below the chin.
+    const below = madeUpShare(f, a, 5000, 800, 800);
+    const [, chinV] = toFrame(f, a, HEAD.chin);
+    expect(below).toBeGreaterThan(0);
+    close(below, 1 - chinV, 1);
+    // Above the chin, outside the photo is only background.
+    expect(madeUpShare(f, a, 5000, 800, 5000)).toBe(0);
+  });
+});
+
+describe('what counts as a face for a document photo', () => {
+  /** A face box in UV of a square photo of 1000 px, with level eyes unless `tilt`. */
+  const boxFace = (size: number, aspect: number, tilt = 0) => {
+    const w = size;
+    const h = size * aspect;
+    const outline: Pt[] = Array.from({ length: 36 }, (_, i) => {
+      const t = (i / 36) * Math.PI * 2;
+      return [0.5 + (Math.cos(t) * w) / 2, 0.5 + (Math.sin(t) * h) / 2] as Pt;
+    });
+    const dy = Math.tan((tilt * Math.PI) / 180) * w * 0.3;
+    const eye = (cx: number, cy: number): Pt[] => Array.from({ length: 16 }, (_, i) => [cx + Math.cos((i / 16) * Math.PI * 2) * w * 0.08, cy + Math.sin((i / 16) * Math.PI * 2) * w * 0.03] as Pt);
+    return makeFace(outline, { eyes: [eye(0.5 - w * 0.15, 0.45 - dy / 2), eye(0.5 + w * 0.15, 0.45 + dy / 2)], irises: [], innerLips: [], outerLips: [] });
+  };
+
+  it('takes a real face and refuses what only a screenshot shows', () => {
+    // A face of a document photo: large, taller than wide, level.
+    expect(plausibleFace(boxFace(0.5, 1.2), 1000, 1000)).toBe(true);
+    // One oddity alone, as a small face or a leaning head, still counts.
+    expect(plausibleFace(boxFace(0.05, 1.2), 1000, 1000)).toBe(true);
+    expect(plausibleFace(boxFace(0.5, 1.2, 28), 1000, 1000)).toBe(true);
+    // A small, square, leaning shape, as a detector finds in a screenshot: no face.
+    expect(plausibleFace(boxFace(0.05, 0.95, 25), 1000, 1000)).toBe(false);
+    expect(plausibleFace(boxFace(0.05, 0.95), 1000, 1000)).toBe(false);
+  });
+
+  it('counts another face only when it is a person beside, not a picture on the wall', () => {
+    const big = boxFace(0.5, 1.2);
+    const beside = boxFace(0.4, 1.2);
+    const wall = boxFace(0.12, 1.2);
+    expect(documentFaces([wall, big], 1000, 1000)).toEqual([big]);
+    expect(documentFaces([big, beside], 1000, 1000)).toHaveLength(2);
+    expect(documentFaces([boxFace(0.05, 0.95, 25)], 1000, 1000)).toEqual([]);
+  });
+});
+
+describe('where a download went', () => {
+  it('tells the device from the browser', () => {
+    expect(deviceOf('Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36')).toBe('android');
+    expect(deviceOf('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148')).toBe('iphone');
+    expect(deviceOf('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36')).toBe('computer');
+  });
+
+  it('names the folder of each device, and the chosen one when the person picked it', () => {
+    expect(savedWhere('android', false)).toContain('Download');
+    expect(savedWhere('iphone', false)).toContain('Arquivos');
+    expect(savedWhere('computer', false)).toContain('Downloads');
+    expect(savedWhere('android', true)).toBe('Está na pasta que você escolheu.');
+  });
+
+  it('asks the shop to print the sheet at its real size', () => {
+    expect(PRINT_SHEET).toContain('10x15 em tamanho real');
+    expect(PRINT_SHEET).toContain('sem ampliar nem cortar');
   });
 });
 
