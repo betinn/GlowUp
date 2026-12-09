@@ -405,6 +405,25 @@ continua sendo retocada no editor de sempre.
 - [ ] Um dedo encostado no canto do olho pode ganhar esfumado, porque tem cor de pele
 - [ ] Máscara na resolução da prévia: num JPG exportado muito maior que a tela, a borda do traço fica um pouco mais macia
 
+## M31. Foto 3x4
+
+- [x] Tela própria com endereço `/3x4`, com título, descrição e prévia próprios no HTML servido, e aberta offline
+- [x] Formatos 3x4 cm, 5x7 cm, 2x2 pol. (EUA) e 35x45 mm (Schengen), com a fonte de cada número no código
+- [x] Enquadramento automático pelo detector de rosto: nível dos olhos, tamanho e altura da cabeça
+- [x] Ajuste à mão com dedo, dois dedos, mouse, roda e teclado, e "Centralizar"
+- [x] Fundo liso no aparelho, branco ou cinza claro, com o MODNet que já estava no pacote
+- [x] Avisos sem bloquear: rosto pequeno, cabeça cortada, ombros, olhos, boca aberta, inclinação, luz de um lado
+- [x] Foto avulsa e folha 10x15 a 300 dpi com cópias e marcas de corte, JPG com 300 dpi no arquivo
+- [x] Câmera frontal com o quadro do formato
+- [x] Testes de unidade com exemplos feitos à mão e e2e de abrir `/3x4`, carregar, baixar a foto e a folha
+- [ ] O alto da cabeça sai da máscara do fundo: cabelo muito volumoso conta como cabeça e a deixa menor
+- [ ] A roupa esticada embaixo é um remendo: com a foto cortada no queixo, o aviso pede outra foto
+- [ ] Os avisos não conferem óculos, olho vermelho nem sombra no fundo
+- [ ] A tela é só em português, também no formato do visto americano
+- [ ] Sem formatos de outros países além dos quatro, e sem tamanho de folha além do 10x15
+- [ ] As fontes do 2x2 foram lidas pelo índice de busca: a página do Departamento de Estado não abriu direto
+- [ ] Celular de verdade não foi medido: o tempo do recorte vem de um computador
+
 ## Metas medidas
 
 Foto gerada de 12 MP (4000 x 3000), Chromium com aceleração, em uma placa dedicada (`node scripts/perf.mjs`):

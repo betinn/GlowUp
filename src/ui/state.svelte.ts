@@ -38,8 +38,18 @@ export type CompareScope = 'all' | 'filter';
 /** Which cards to show: all of them, only the brush, or only what has no brush. */
 export type OnboardingCards = 'all' | 'paint' | 'view';
 
+export type Screen = 'home' | 'editor' | 'post' | 'idphoto';
+
+/** The address of the document photo tool, which opens straight on it. */
+export const ID_PHOTO_PATH = '3x4';
+
+/** The screen an address opens on: `/3x4` is the document photo tool, anything else the home screen. */
+export const screenOfPath = (path: string): Screen => (new RegExp(`/${ID_PHOTO_PATH}/?$`).test(path) ? 'idphoto' : 'home');
+
 export const ui = $state({
-  screen: 'home' as 'home' | 'editor' | 'post',
+  screen: (typeof location === 'undefined' ? 'home' : screenOfPath(location.pathname)) as Screen,
+  /** A photo dropped while the document photo tool is open goes to it. */
+  idPhotoFile: null as File | null,
   /** The post on the table of the montage, once it is saved. Null while its photos are still being brought in. */
   postId: null as string | null,
   /** The post of the photo in the editor, when the photo is part of one. */

@@ -152,6 +152,20 @@ cupido e no queixo. No Manual voltam pincel e borracha, a partir do que o Autom�
 Solte a foto em qualquer lugar da tela, inclusive no editor. Abrir e exportar mostram a porcentagem e o
 passo atual, com a própria foto revelando na tela.
 
+## Foto 3x4 para documento
+
+Em `/3x4`, ou em "Foto 3x4 para documento" na tela inicial: tire a foto com a câmera da frente, com o quadro do
+formato na tela, ou escolha uma da galeria. O app acha o rosto, deixa os olhos no nível, põe a cabeça no tamanho que
+o órgão pede e troca o fundo por um liso, tudo no aparelho. Dá para ajustar arrastando, com dois dedos, com a roda do
+mouse ou com o teclado.
+
+Formatos: 3x4 cm (RG, CNH e outros documentos), 5x7 cm (passaporte de criança e passaporte oficial), 2x2 pol. (visto
+dos EUA) e 35x45 mm (Schengen, com fundo cinza claro). Avisos dizem o que corrigir, sem impedir de baixar.
+
+Saem dois arquivos em JPG com 300 dpi: a foto no tamanho do formato e uma folha 10x15 com as cópias e marcas de
+corte, para imprimir em qualquer laboratório. A primeira foto baixa o detector de rosto e o modelo do fundo, cerca de
+22 MB, uma vez só.
+
 ## Atalhos
 
 | Tecla | Ação |
@@ -254,7 +268,7 @@ bem básica dá conta.
    Troque `example.com` pelo seu domínio.
 
 Os exemplos servem os arquivos pré-comprimidos (`.br`, `.gz`), dão cache longo aos arquivos com hash,
-`no-cache` ao `index.html`, fazem o fallback de SPA e aplicam CSP sem origens externas. Em visitas
+`no-cache` ao `index.html` e ao `3x4.html`, servem `/3x4` pelo `3x4.html`, fazem o fallback de SPA e aplicam CSP sem origens externas. Em visitas
 repetidas, o service worker responde pelos assets e a VM quase não é tocada.
 
 ### Esteira
