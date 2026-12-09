@@ -32,6 +32,8 @@ export interface IdFormat {
   background: string;
   /** Said in the screen: "Fundo branco". */
   backgroundName: string;
+  /** What to do with the files, shown under the photo when the format asks for something particular. */
+  note?: string;
 }
 
 const MM_PER_INCH = 25.4;
@@ -84,6 +86,8 @@ const F5X7: IdFormat = {
  *   top of the head, including the hair, to the bottom of the chin "between 50% and 69%" of the height; eye
  *   height "between 56% and 69%" of the height, from the bottom.
  * - travel.state.gov, passport photos: the background "must be white or off-white, free of shadows".
+ * - travel.state.gov, digital image requirements: the visa form (DS-160) takes the photo as a file, JPEG, square,
+ *   600 x 600 to 1200 x 1200 pixels, at most 240 kB. The single photo here is 600 x 600, about 40 kB.
  */
 const F2X2: IdFormat = {
   id: '2x2',
@@ -96,6 +100,7 @@ const F2X2: IdFormat = {
   eyes: { min: 0.56, max: 0.69 },
   background: '#ffffff',
   backgroundName: 'branco',
+  note: 'Para o visto, o formulário DS-160 pede o arquivo: envie a foto baixada aqui. A folha é para o passaporte em papel.',
 };
 
 /**

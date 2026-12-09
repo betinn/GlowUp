@@ -32,8 +32,13 @@ export const TURN_LIMIT = 0.16;
 export const SIDE_LIGHT = 0.24;
 /** A head with fewer pixels than this share of what the file needs comes out soft when printed. */
 export const SMALL_HEAD = 0.85;
+/**
+ * Gap between the lips over the width of the mouth, in pixels, above which the mouth is open or shows teeth.
+ * A closed mouth measures under 0.03; a smile with teeth, 0.15 and up.
+ */
+export const MOUTH_OPEN = 0.08;
 
-export type HintId = 'none' | 'many' | 'small' | 'crown' | 'shoulders' | 'eyes' | 'tilt' | 'turn' | 'light';
+export type HintId = 'none' | 'many' | 'small' | 'crown' | 'shoulders' | 'eyes' | 'mouth' | 'tilt' | 'turn' | 'light';
 
 export interface Hint {
   id: HintId;
@@ -127,6 +132,14 @@ export function eyeOpenness(face: Face): number[] {
   });
 }
 
+/** Gap between the inner lips at the middle over the width of the mouth, in pixels. Zero without lips. */
+export function mouthGap(face: Face, w: number, h: number): number {
+  const lips = face.parts.innerLips;
+  if (!lips || lips.length < 16) return 0;
+  const width = dist(toPx(lips[0], w, h), toPx(lips[10], w, h));
+  return width > 0 ? dist(toPx(lips[5], w, h), toPx(lips[15], w, h)) / width : 0;
+}
+
 /** How far the nose is from the middle of the eyes, across, as a share of the distance between the eyes. */
 export function turnOf(face: Face, w: number, h: number): number {
   const nose = face.parts.marks?.noseTip;
@@ -174,6 +187,8 @@ export interface Reading {
   /** The frame goes past the bottom of the photo by this share of its height. */
   bottomMissing: number;
   openness: number[];
+  /** See `mouthGap`. */
+  mouth: number;
   /** Degrees. */
   tilt: number;
   turn: number;
@@ -188,8 +203,9 @@ export function hints(r: Reading): Hint[] {
   if (r.faces === 0) return [{ id: 'none', text: 'Não achei um rosto nesta foto. Use uma foto de frente, com o rosto todo à mostra, ou ajuste à mão.' }];
   const out: Hint[] = [];
   if (r.crownCut) out.push({ id: 'crown', text: 'O alto da cabeça ficou fora da foto. Tire outra com um espaço acima do cabelo.' });
-  if (r.bottomMissing > 0.06) out.push({ id: 'shoulders', text: 'A foto acaba perto do queixo. Tire outra mostrando também os ombros.' });
+  if (r.bottomMissing > 0.06) out.push({ id: 'shoulders', text: 'A foto acaba perto do queixo e eu completei a roupa. Tire outra mostrando os ombros.' });
   if (r.openness.length && Math.min(...r.openness) < EYE_CLOSED) out.push({ id: 'eyes', text: 'Parece que os olhos estão fechados. Tire outra com os olhos bem abertos.' });
+  if (r.mouth > MOUTH_OPEN) out.push({ id: 'mouth', text: 'A boca está aberta ou mostrando os dentes. Na foto de documento, boca fechada e rosto sério.' });
   if (r.turn > TURN_LIMIT) out.push({ id: 'turn', text: 'O rosto está virado para o lado. Olhe reto para a câmera.' });
   if (Math.abs(r.tilt) > TILT_LIMIT) out.push({ id: 'tilt', text: 'A cabeça estava inclinada e eu endireitei a foto. Se puder, tire outra com a cabeça reta.' });
   if (r.light > SIDE_LIGHT) out.push({ id: 'light', text: 'A luz bate só de um lado do rosto. Fique de frente para a janela ou para a lâmpada.' });

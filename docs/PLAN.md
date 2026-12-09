@@ -412,13 +412,14 @@ continua sendo retocada no editor de sempre.
 - [x] Enquadramento automático pelo detector de rosto: nível dos olhos, tamanho e altura da cabeça
 - [x] Ajuste à mão com dedo, dois dedos, mouse, roda e teclado, e "Centralizar"
 - [x] Fundo liso no aparelho, branco ou cinza claro, com o MODNet que já estava no pacote
-- [x] Avisos sem bloquear: rosto pequeno, cabeça cortada, olhos, inclinação, luz de um lado
+- [x] Avisos sem bloquear: rosto pequeno, cabeça cortada, ombros, olhos, boca aberta, inclinação, luz de um lado
 - [x] Foto avulsa e folha 10x15 a 300 dpi com cópias e marcas de corte, JPG com 300 dpi no arquivo
 - [x] Câmera frontal com o quadro do formato
 - [x] Testes de unidade com exemplos feitos à mão e e2e de abrir `/3x4`, carregar, baixar a foto e a folha
 - [ ] O alto da cabeça sai da máscara do fundo: cabelo muito volumoso conta como cabeça e a deixa menor
 - [ ] A roupa esticada embaixo é um remendo: com a foto cortada no queixo, o aviso pede outra foto
-- [ ] Os avisos não conferem óculos, boca aberta nem sombra no fundo
+- [ ] Os avisos não conferem óculos, olho vermelho nem sombra no fundo
+- [ ] A tela é só em português, também no formato do visto americano
 - [ ] Sem formatos de outros países além dos quatro, e sem tamanho de folha além do 10x15
 - [ ] As fontes do 2x2 foram lidas pelo índice de busca: a página do Departamento de Estado não abriu direto
 - [ ] Celular de verdade não foi medido: o tempo do recorte vem de um computador

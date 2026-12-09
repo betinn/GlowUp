@@ -20,7 +20,7 @@
   import { ID_FORMATS, aspectOf, idFormat, type IdFormatId } from '../../core/idphoto/formats';
   import { autoFrame, eyeAngle, frameMatrix, guideOval, measure, outside, pan, turn, wholeFrame, zoom, type Frame, type Head } from '../../core/idphoto/frame';
   import { planSheet } from '../../core/idphoto/sheet';
-  import { crownFromMatte, eyeOpenness, headOf, hints as hintsOf, sideLight, turnOf, type Hint } from '../../core/idphoto/checks';
+  import { crownFromMatte, eyeOpenness, headOf, hints as hintsOf, mouthGap, sideLight, turnOf, type Hint } from '../../core/idphoto/checks';
   import { alphaOf } from '../../core/idphoto/cutout';
 
   /** Download of the first photo on the wire, with brotli, measured on the build: face model 3.1 MB, vision wasm 2.9 MB,
@@ -189,7 +189,7 @@
       await e.loadModels((f) => {
         if (mine !== token) return;
         progress = f;
-        status = onPhone() ? `Baixando o que acha o rosto e troca o fundo, cerca de ${DOWNLOAD_MB} MB, uma vez só` : 'Baixando o que acha o rosto e troca o fundo, uma vez só';
+        status = onPhone() ? `Preparando o detector de rosto e o recorte, ${DOWNLOAD_MB} MB uma vez só` : 'Preparando o detector de rosto e o recorte, uma vez só';
       });
     } catch (err) {
       console.error(err);
@@ -252,7 +252,7 @@
   }
 
   function readHints(src: SourceImage): Hint[] {
-    if (!face || !head || !frame) return hintsOf({ faces: 0, headPx: 0, format, crownCut: false, bottomMissing: 0, openness: [], tilt: 0, turn: 0, light: 0 });
+    if (!face || !head || !frame) return hintsOf({ faces: 0, headPx: 0, format, crownCut: false, bottomMissing: 0, openness: [], mouth: 0, tilt: 0, turn: 0, light: 0 });
     const crownT = head.crown[1];
     const lum = engine!.faceLuma(src, face);
     const autoF = autoFrame(head, format, floorH);
@@ -263,6 +263,7 @@
       crownCut: crownT <= src.h * 0.004,
       bottomMissing: outside(autoF, aspect, src.w, src.h).bottom,
       openness: eyeOpenness(face),
+      mouth: mouthGap(face, src.w, src.h),
       tilt: (autoF.angle * 180) / Math.PI,
       turn: turnOf(face, src.w, src.h),
       light: sideLight(face, lum.luma, lum.w, lum.h),
@@ -436,7 +437,7 @@
     <span class="private">A foto não sai do aparelho</span>
   </header>
 
-  <nav class="formats scroll-x" aria-label="Formato">
+  <nav class="formats" aria-label="Formato">
     {#each ID_FORMATS as f (f.id)}
       <button type="button" class="format" aria-pressed={f.id === formatId} data-format={f.id} onclick={() => chooseFormat(f.id)}>
         <span class="shape" style:aspect-ratio="{f.widthMm} / {f.heightMm}" aria-hidden="true"></span>
@@ -446,6 +447,7 @@
         </span>
       </button>
     {/each}
+    <p class="chosen">{format.use}</p>
   </nav>
 
   <section class="stage" bind:clientWidth={stageW} bind:clientHeight={stageH} aria-label="Foto">
@@ -578,6 +580,10 @@
       {/if}
     {/if}
 
+    {#if step === 'ready' && format.note}
+      <p class="note" in:reveal data-testid="idphoto-note">{format.note}</p>
+    {/if}
+
     <div class="actions" class:ready={step === 'ready'}>
       {#if step === 'ready'}
         <button type="button" class="btn primary big" disabled={!!saving} onclick={() => saveFile('photo')} data-testid="idphoto-save-photo">
@@ -656,18 +662,20 @@
 
   .formats {
     grid-area: formats;
-    display: flex;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
     padding: 2px 12px 10px;
   }
 
   .format {
-    flex: none;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
+    justify-content: center;
+    gap: 5px;
     min-height: 54px;
-    padding: 8px 14px 8px 10px;
+    padding: 8px 4px;
     border-radius: 16px;
     background: var(--ink-2);
     box-shadow: inset 0 0 0 1px var(--line);
@@ -707,10 +715,27 @@
     font-size: 15px;
   }
 
+  .words {
+    text-align: center;
+  }
+
+  .words strong {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
   .words small {
+    display: none;
     font-size: 12px;
     color: var(--paper-2);
-    white-space: nowrap;
+  }
+
+  .chosen {
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--paper-2);
+    text-align: center;
   }
 
   .stage {
@@ -980,6 +1005,13 @@
     color: var(--paper-2);
   }
 
+  .note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--paper-2);
+  }
+
   .ok :global(svg) {
     color: var(--safe);
   }
@@ -1092,8 +1124,28 @@
       overflow: visible;
     }
 
+    .format {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 8px 14px 8px 10px;
+    }
+
+    .words {
+      text-align: left;
+    }
+
+    .words strong {
+      font-size: 15px;
+    }
+
     .words small {
+      display: block;
       white-space: normal;
+    }
+
+    .chosen {
+      display: none;
     }
 
     .panel {

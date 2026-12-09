@@ -3,7 +3,7 @@ import { aspectOf, DPI, ID_FORMATS, idFormat, mmToPx } from '../../src/core/idph
 import { autoFrame, axes, bottomInside, eyeAngle, frameMatrix, fromFrame, guideOval, measure, pan, toFrame, wholeFrame, zoom, ZOOM_IN, ZOOM_OUT, type Head, type Pt } from '../../src/core/idphoto/frame';
 import { cutMarks, fitCount, planSheet, sheetPixels, SHEET_GAP_MM, SHEET_MARGIN_MM } from '../../src/core/idphoto/sheet';
 import { readDpi, withDpi } from '../../src/core/idphoto/jpeg';
-import { crownFromMatte, eyeOpenness, headNeeded, hints, sideLight, turnOf, type Reading } from '../../src/core/idphoto/checks';
+import { crownFromMatte, eyeOpenness, headNeeded, hints, mouthGap, sideLight, turnOf, type Reading } from '../../src/core/idphoto/checks';
 import { keepJoined, unmix } from '../../src/core/idphoto/cutout';
 import { makeFace } from '../../src/core/face/scan';
 import { idPhotoPage } from '../../scripts/vite-dist-plugin';
@@ -262,6 +262,17 @@ describe('what the hints read', () => {
     expect(eyeOpenness(faceWith(0.05))[1]).toBeCloseTo(0.05, 2);
   });
 
+  it('measures the gap between the lips against the width of the mouth', () => {
+    // A mouth 100 px wide with the inner lips 20 px apart in the middle, on a photo of 1000 by 500.
+    const lips = Array.from({ length: 20 }, () => [0.45, 0.6] as [number, number]);
+    lips[0] = [0.45, 0.6];
+    lips[10] = [0.55, 0.6];
+    lips[5] = [0.5, 0.58];
+    lips[15] = [0.5, 0.62];
+    const face = { ...faceWith(0.3), parts: { ...faceWith(0.3).parts, innerLips: lips } };
+    close(mouthGap(face, 1000, 500), 20 / 100);
+  });
+
   it('measures how far the nose is from the middle of the eyes', () => {
     expect(turnOf(faceWith(0.3), 1000, 1000)).toBeCloseTo(0, 6);
     // Eyes 160 px apart; the nose 40 px to one side is a quarter of that.
@@ -299,6 +310,7 @@ describe('what the hints read', () => {
     crownCut: false,
     bottomMissing: 0,
     openness: [0.3, 0.3],
+    mouth: 0,
     tilt: 0,
     turn: 0,
     light: 0,
@@ -316,6 +328,8 @@ describe('what the hints read', () => {
     expect(ids({ tilt: -12 })).toEqual(['tilt']);
     expect(ids({ turn: 0.3 })).toEqual(['turn']);
     expect(ids({ light: 0.4 })).toEqual(['light']);
+    expect(ids({ mouth: 0.2 })).toEqual(['mouth']);
+    expect(ids({ mouth: 0.02 })).toEqual([]);
     // A 3x4 head of 66% of 40 mm at 300 dpi is 26.4 / 25.4 * 300 = 311.8 px.
     close(headNeeded(idFormat('3x4')), (40 * 0.66 * 300) / 25.4);
     expect(ids({ headPx: 200 })).toEqual(['small']);
