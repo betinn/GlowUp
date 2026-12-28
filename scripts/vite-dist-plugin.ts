@@ -45,6 +45,8 @@ export function idPhotoPage(index: string): string {
     '<meta name="twitter:card" content="summary_large_image" />',
   ].join('\n    ');
   const out = index
+    // The address and the preview of the home page give way to the ones of this page.
+    .replace(/[ \t]*<(?:link rel="canonical"|meta property="og:)[^>]*>\r?\n/g, '')
     .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
     .replace(/<meta name="description"[^>]*>/, head);
   if (out === index || !out.includes(`<title>${title}</title>`) || !out.includes('og:image')) throw new Error('3x4.html: the head of index.html changed');

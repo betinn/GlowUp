@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aspectOf, DPI, ID_FORMATS, idFormat, mmToPx } from '../../src/core/idphoto/formats';
 import { autoFrame, axes, bottomInside, eyeAngle, frameFor, frameMatrix, fromFrame, guideOval, madeUpShare, measure, pan, toFrame, wholeFrame, zoom, ZOOM_IN, ZOOM_OUT, type Head, type Pt } from '../../src/core/idphoto/frame';
@@ -483,6 +484,14 @@ describe('the page of /3x4', () => {
     expect(page).toContain('rel="canonical" href="https://glowup.rascunhos.app/3x4"');
     expect(page).toContain('<body></body>');
     expect(page.match(/name="description"/g)).toHaveLength(1);
+  });
+
+  it('does not repeat the address and the preview of the home page', () => {
+    const page = idPhotoPage(readFileSync('index.html', 'utf8'));
+    for (const tag of ['rel="canonical"', 'property="og:url"', 'property="og:title"', 'property="og:description"']) {
+      expect(page.split(tag)).toHaveLength(2);
+    }
+    expect(page).not.toContain('"https://glowup.rascunhos.app/"');
   });
 
   it('refuses an index.html whose head changed, instead of shipping a page without them', () => {

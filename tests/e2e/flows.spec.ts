@@ -111,7 +111,7 @@ test.describe('fluxos', () => {
 
   test('tela inicial com título e sem CSP quebrada', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle('Glowup');
+    await expect(page).toHaveTitle('Glowup: editor de fotos online no navegador');
     await expect(page.getByText('Solta a foto aqui.')).toBeVisible();
   });
 
