@@ -158,7 +158,7 @@ test('the home screen leads to the tool and the back button returns', async ({ p
   await expect(page.getByRole('heading', { name: 'Foto de documento' })).toBeVisible();
   await page.goBack();
   await expect(page.getByTestId('home-idphoto')).toBeVisible();
-  await expect(page).toHaveTitle('Glowup');
+  await expect(page).toHaveTitle('Glowup: editor de fotos online no navegador');
   expect(errors).toEqual([]);
 });
 

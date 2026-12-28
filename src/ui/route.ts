@@ -7,7 +7,7 @@
 import { ID_PHOTO_PATH, screenOfPath, ui } from './state.svelte';
 
 const TITLES = {
-  home: 'Glowup',
+  home: 'Glowup: editor de fotos online no navegador',
   idphoto: 'Foto 3x4 para documento, pronta para imprimir | Glowup',
 } as const;
 
